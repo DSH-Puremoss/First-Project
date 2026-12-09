@@ -5,6 +5,7 @@ import type { PromptsView, StateView, TicketPageView } from './http.ts'
 import type { HistoryView } from './settings-history.ts'
 import type { OverviewView } from './views/overview.ts'
 import type { SettingsView } from './views/settings.ts'
+import type { SkillView, SkillsView } from './skills.ts'
 import type { SourceStatusView } from './views/sources.ts'
 import type { DecisionListView, SearchView, ThreadDetailView, ThreadListView } from './views/threads.ts'
 import type { TicketListView } from './views/tickets.ts'
@@ -23,6 +24,13 @@ export interface Api {
   'GET search': { query: { q: string }; response: SearchView }
   'GET sources': { response: SourceStatusView[] }
   'GET settings': { response: SettingsView }
+  'GET skills': { response: SkillsView }
+  'GET skills/:name': { response: { skill: SkillView; body: string } }
+  'PUT skills/:name/invocation': { body: { model_invocable?: boolean; user_invocable?: boolean }; response: SkillView }
+  'PUT skills/:name': { body: { name: string; description?: string; body?: string }; response: SkillView }
+  'POST skills/import': { body: { destination?: string; name?: string; body: string }; response: SkillView }
+  'GET skills/:name/export': { response: { name: string; body: string } }
+  'DELETE skills/:name': { response: { deleted: boolean; name: string } }
   'POST sources/:id/labels': { response: { added: string[] } }
   'GET threads': { query?: Paged & { filter?: ThreadFilter }; response: ThreadListView }
   'GET threads/:key': { query?: { limit?: number; before?: string; around?: string }; response: ThreadDetailView }

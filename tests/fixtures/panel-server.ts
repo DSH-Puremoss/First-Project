@@ -8,7 +8,7 @@ import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-
 import type { Api, ApiResponse, RouteParams } from '../../src/app/api.ts'
 import { SKILL_NAME, SKILL_PREFIX, TEAM_SECTIONS, builtInBase, builtInPart, builtInParts, composePrompt, composeSkill, defaultPrompts,
   environmentSection, policySection, promptParts } from '../../src/app/prompts.ts'
-import type { DroppedReply, HistoryView, Problem, PromptsView, SetupView, SourceStatusRow, SourceView, StateView, ThreadPageView,
+import type { DroppedReply, HistoryView, Problem, PromptsView, SetupView, SkillView, SourceStatusRow, SourceView, StateView, ThreadPageView,
   ThreadRow, TicketPageView,
   TicketRow, TicketStage,
   TriggerRow } from '../../src/client/api.ts'
@@ -289,6 +289,8 @@ const page = <T>(items: T[]) => ({ items, total: items.length, next_offset: null
 const ticketOf = (id: string) =>
   [...server.tickets.open, ...server.person, ...server.tickets.ended].find(ticket => ticket.id === id) ?? server.ticketDetails[id]
 const SourceSave = z.object({ enabled: z.boolean(), config: z.unknown() })
+const skillOf = (name: string): SkillView => ({ name, description: '', model_invocable: true, user_invocable: true,
+  path: '', directory: '', preview: '', updated_at: '' })
 
 const ROUTES: { [K in keyof Api]: Route<K> } = {
   'GET state': { answer: stateView },
@@ -300,6 +302,14 @@ const ROUTES: { [K in keyof Api]: Route<K> } = {
   } },
   'GET sources': { answer: sourceStatuses },
   'GET settings': { answer: settingsView },
+  'GET skills': { answer: () => ({ skills: [], root: '/home/boss/.dsh/skills' }) },
+  'GET skills/:name': { answer: ({ params }) => ({ skill: skillOf(params.name), body: '' }) },
+  'PUT skills/:name/invocation': { body: true, answer: ({ params, body }) => ({ ...skillOf(params.name),
+    model_invocable: body.model_invocable ?? true, user_invocable: body.user_invocable ?? true }) },
+  'PUT skills/:name': { body: true, answer: ({ body }) => skillOf(body.name) },
+  'POST skills/import': { body: true, answer: ({ body }) => skillOf(body.name ?? 'imported') },
+  'GET skills/:name/export': { answer: ({ params }) => ({ name: params.name, body: '' }) },
+  'DELETE skills/:name': { answer: ({ params }) => ({ deleted: true, name: params.name }) },
   'POST sources/:id/labels': { answer: () => {
     // Label refresh failures come from the bot CLI and are returned verbatim.
     if (server.joinError) return refuse(500, server.joinError)
